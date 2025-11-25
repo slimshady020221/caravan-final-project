@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>결제하기 - CaravanShare</title>
+    <link rel="stylesheet" href="../../static/css/style.css">
+    <style>
+        .pay-container { max-width: 500px; margin: 60px auto; background: white; padding: 40px; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        .card-mock { background: linear-gradient(135deg, #1273E4, #87CEFA); color: white; padding: 25px; border-radius: 12px; margin-bottom: 30px; height: 120px; position: relative; box-shadow: 0 5px 15px rgba(18, 115, 228, 0.3); }
+        .card-chip { width: 40px; height: 30px; background: #ffd700; border-radius: 6px; margin-bottom: 15px; }
+        .total-price { font-size: 24px; color: #1273E4; font-weight: bold; text-align: right; }
+    </style>
+</head>
+<body>
+    <header><div class="logo"><a href="/" style="text-decoration:none; color:#1273E4;">CaravanShare</a></div></header>
+
+    <div class="pay-container">
+        <h2 style="text-align:center; margin-bottom:30px;">결제 정보 입력</h2>
+        
+        <div class="card-mock">
+            <div class="card-chip"></div>
+            <h3 style="margin:0; letter-spacing: 2px;">1234 5678 9012 3456</h3>
+            <p style="position:absolute; bottom:20px; right:25px; margin:0;">VISA</p>
+        </div>
+
+        <form action="{{ url_for('process_payment', caravan_id=caravan_id) }}" method="POST">
+            <input type="hidden" name="start_date" value="{{ start_date }}">
+            <input type="hidden" name="end_date" value="{{ end_date }}">
+            
+            <div class="form-group">
+                <label>쿠폰 코드 (VIBE2025 입력 시 무료)</label>
+                <input type="text" name="coupon" placeholder="쿠폰 코드를 입력하세요" style="width:100%; padding:12px; border:1px solid #ddd; border-radius:8px; box-sizing:border-box;">
+            </div>
+
+            <hr style="margin: 20px 0; border:none; border-top:1px solid #eee;">
+            
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+                <span>총 결제 금액</span>
+                <span class="total-price">₩{{ "{:,}".format(total_price) }}</span>
+            </div>
+
+            <button type="submit" class="btn-book" style="width:100%;">결제하고 예약 확정</button>
+        </form>
+    </div>
+</body>
+</html>

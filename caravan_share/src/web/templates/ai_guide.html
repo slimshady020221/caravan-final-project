@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>AI 여행 가이드</title>
+    <link rel="stylesheet" href="../static/css/style.css">
+    <style>
+        .chat-container { max-width: 600px; margin: 50px auto; border: 1px solid #ddd; border-radius: 10px; padding: 20px; height: 400px; overflow-y: scroll; background: white; }
+        .message { margin: 10px 0; padding: 10px; border-radius: 10px; }
+        .user { background: #e3f2fd; text-align: right; margin-left: 20%; }
+        .ai { background: #f1f1f1; text-align: left; margin-right: 20%; }
+        .input-area { max-width: 600px; margin: 0 auto; display: flex; gap: 10px; }
+        input { flex: 1; padding: 10px; border-radius: 5px; border: 1px solid #ddd; }
+    </style>
+</head>
+<body>
+    <header><div class="logo"><a href="/">CaravanShare</a></div></header>
+    <h2 style="text-align:center; margin-top:30px;">🤖 Gemini 여행 가이드</h2>
+    <div class="chat-container" id="chatBox">
+        <div class="message ai">안녕하세요! 어디로 여행을 떠나시나요? 카라반 주변 맛집을 추천해 드릴게요.</div>
+    </div>
+    <div class="input-area">
+        <input type="text" id="userInput" placeholder="예: 강원도 양양 맛집 알려줘">
+        <button onclick="sendMessage()" class="search-btn">전송</button>
+    </div>
+
+    <script>
+        function sendMessage() {
+            const input = document.getElementById('userInput');
+            const chatBox = document.getElementById('chatBox');
+            if (!input.value) return;
+            
+            chatBox.innerHTML += `<div class="message user">${input.value}</div>`;
+            
+            // 가짜 응답 (Gemini 연동 흉내)
+            setTimeout(() => {
+                const answers = ["그곳은 정말 멋진 곳이죠! 해변가 근처의 '바다횟집'을 추천합니다.", "캠핑엔 바베큐가 빠질 수 없죠! 근처 마트 정보를 알려드릴까요?", "양양이라면 서핑 후에 수제버거 어떠세요?"];
+                const randomAnswer = answers[Math.floor(Math.random() * answers.length)];
+                chatBox.innerHTML += `<div class="message ai">${randomAnswer}</div>`;
+                chatBox.scrollTop = chatBox.scrollHeight;
+            }, 1000);
+            input.value = '';
+        }
+    </script>
+</body>
+</html>

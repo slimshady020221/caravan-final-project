@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <title>CaravanShare - 카라반 공유 플랫폼</title>
     <link rel="stylesheet" href="../static/css/style.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-fontawesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 </head>
 <body>
     <header>
@@ -12,24 +12,19 @@
         <nav>
             <ul>
                 <li><a href="/">홈</a></li>
+                <li><a href="{{ url_for('ai_guide') }}" style="color:#9c27b0; font-weight:bold;">✨ AI 여행 가이드</a></li>
                 {% if user and user.is_host %}
-                <li><a href="{{ url_for('host_dashboard') }}" style="color:#007bff; font-weight:bold;">호스트 대시보드</a></li>
+                <li><a href="{{ url_for('host_dashboard') }}">호스트 대시보드</a></li>
                 {% endif %}
                 <li><a href="/inquiry/list">고객센터</a></li> 
             </ul>
         </nav>
         
         <div class="auth-buttons">
-            {% if user and not user.is_host %}
-            <form method="POST" action="{{ url_for('become_host') }}" style="display:inline; margin-right: 15px;">
-                <button type="submit" class="btn-signup" style="background:#007bff;">호스트 신청</button>
-            </form>
-            {% endif %}
-
             {% if user %}
-                <span class="user-welcome">{{ user.name }}님</span>
+                <span style="margin-right:15px; color:#555;">{{ user.name }}님</span>
                 <button onclick="location.href='{{ url_for('my_bookings') }}'" class="btn-login">내 예약</button>
-                <button onclick="location.href='{{ url_for('logout') }}'" class="btn-signup btn-logout">로그아웃</button>
+                <button onclick="location.href='{{ url_for('logout') }}'" class="btn-signup" style="background:#dc3545;">로그아웃</button>
             {% else %}
                 <button onclick="location.href='{{ url_for('login') }}'" class="btn-login">로그인</button>
                 <button onclick="location.href='{{ url_for('signup') }}'" class="btn-signup">회원가입</button>
@@ -62,16 +57,26 @@
         <h2>이런 카라반은 어때요?</h2>
         <div class="caravan-list">
             {% for caravan in caravans %}
-            <a href="{{ url_for('caravan_detail', caravan_id=caravan.id) }}" style="text-decoration: none; color: inherit;">
-                <div class="caravan-card">
-                    <img src="{{ url_for('static', filename='images/' + caravan.image_filename) }}" alt="{{ caravan.name }}">
-                    <div class="card-info">
-                        <h3>{{ caravan.name }}</h3>
-                        <p>{{ caravan.location }} | 최대 {{ caravan.max_people }}인</p>
-                        <span class="price">₩{{ "{:,}".format(caravan.price_per_day) }} / 박</span>
+            <div style="position:relative;">
+                <button style="position:absolute; top:10px; right:10px; z-index:10; background:white; border:none; border-radius:50%; width:35px; height:35px; cursor:pointer; box-shadow:0 2px 5px rgba(0,0,0,0.2);" onclick="this.style.color = this.style.color === 'red' ? '#ccc' : 'red'; this.innerHTML = this.style.color === 'red' ? '♥' : '♡';">♡</button>
+                
+                <a href="{{ url_for('caravan_detail', caravan_id=caravan.id) }}" style="text-decoration: none; color: inherit;">
+                    <div class="caravan-card">
+                        {% if caravan.image_filename %}
+                            <img src="{{ url_for('static', filename='images/' + caravan.image_filename) }}" alt="{{ caravan.name }}">
+                        {% else %}
+                            <img src="{{ url_for('static', filename='images/caravan-' ~ caravan.id ~ '.jpg') }}" alt="{{ caravan.name }}" 
+                                 onerror="this.onerror=null; this.src='{{ url_for('static', filename='images/caravan-1.jpg') }}';">
+                        {% endif %}
+                        
+                        <div class="card-info">
+                            <h3>{{ caravan.name }}</h3>
+                            <p>{{ caravan.location }} | 최대 {{ caravan.max_people }}인</p>
+                            <span class="price">₩{{ "{:,}".format(caravan.price_per_day) }} / 박</span>
+                        </div>
                     </div>
-                </div>
-            </a>
+                </a>
+            </div>
             {% endfor %}
         </div>
     </section>

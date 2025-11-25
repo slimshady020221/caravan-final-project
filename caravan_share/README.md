@@ -1,32 +1,66 @@
-# CaravanShare (카라반 공유 플랫폼)
+# 🚐 CaravanShare (카라반 쉐어)
 
-## 프로젝트 소개
-CaravanShare는 사용자들이 카라반을 예약하고 공유할 수 있는 플랫폼입니다.
-안정적인 예약 시스템과 사용자 친화적인 인터페이스를 제공하여,
-모두에게 즐거운 여행 경험을 선사하는 것을 목표로 합니다.
+**CaravanShare**는 사용자가 원하는 카라반을 쉽고 빠르게 예약하고, 호스트는 자신의 카라반을 등록하여 수익을 창출할 수 있는 **P2P 카라반 공유 플랫폼**입니다.
 
-## 주요 기능
-- **카라반 예약:** 사용자가 원하는 날짜에 카라반을 예약할 수 있습니다.
-- **예약 중복 방지:** 동일한 카라반에 대한 날짜 중복 예약을 시스템적으로 방지합니다.
-- **간편한 결제 시스템:** 사용자의 잔액을 기반으로 예약 비용을 결제하고 관리합니다.
+## 🌟 주요 기능
 
-## 폴더 구조
-```
-caravan_share/
-├── src/                          # 소스 코드
-│   ├── exceptions/               # 커스텀 예외 정의
-│   ├── models/                   # 데이터 모델 (User, Caravan, Reservation) 정의
-│   ├── repositories/             # 데이터 저장 및 조회 로직 (현재 In-memory)
-│   ├── services/                 # 비즈니스 로직 (예: 예약 서비스)
-│   └── web/                      # 웹 관련 파일
-│       ├── static/               # 정적 파일 (CSS, JS, 이미지 등)
-│       │   ├── css/              # CSS 스타일 시트
-│       │   ├── images/           # 이미지 파일
-│       │   └── js/               # JavaScript 파일
-│       └── templates/            # HTML 템플릿 파일
-└── tests/                        # 테스트 코드
-    └── test_booking_service.py   # 예약 서비스 관련 테스트
-```
+### 1. 🔐 인증 및 회원가입
+* **일반 회원가입/로그인:** 이메일 기반의 자체 회원가입 시스템.
+* **소셜 로그인 연동:**
+    * <img src="https://upload.wikimedia.org/wikipedia/commons/5/53/Google_%22G%22_Logo.svg" width="15"/> **Google**
+    * <img src="https://upload.wikimedia.org/wikipedia/commons/e/e3/KakaoTalk_logo_cropped.svg" width="15"/> **Kakao**
+    * <img src="https://upload.wikimedia.org/wikipedia/commons/2/23/Naver_Logotype.svg" width="15"/> **Naver**
+
+### 2. 🏠 호스트(Host) 기능
+* **호스트 신청:** 일반 유저가 버튼 클릭 한 번으로 호스트 권한 획득 가능.
+* **대시보드:** 등록한 카라반 목록 및 매출 현황 차트(UI) 확인.
+* **카라반 CRUD:**
+    * **등록:** 카라반 이름, 위치, 가격, 인원 수, **이미지 업로드**.
+    * **수정/삭제:** 본인이 등록한 카라반 관리.
+
+### 3. 🔍 사용자(Guest) 기능
+* **검색 시스템:** 여행지(지역명) 및 인원수로 카라반 필터링.
+* **상세 페이지:** 카라반 이미지, 편의시설 아이콘, 위치 정보 확인.
+* **예약 및 결제:**
+    * 날짜 선택 및 예약 요청.
+    * **결제 시뮬레이션:** 가짜 카드 결제 UI 제공.
+    * **쿠폰 기능:** 할인 코드(`VIBE2025`) 입력 시 무료 예약 혜택.
+* **내 예약 관리:** 예약 내역 확인 및 취소 기능.
+
+### 4. 💁 고객센터 및 편의 기능
+* **1:1 문의:** 사용자가 문의글을 남기면 관리자가 답변(Reply) 가능.
+* **AI 여행 가이드:** 챗봇 형태의 UI를 통해 여행지 추천 (Simulated AI).
+* **찜하기:** 관심 있는 카라반에 하트 표시 (UI Interaction).
+
+---
+
+## 🛠️ 기술 스택 (Tech Stack)
+
+* **Language:** Python 3.11+
+* **Framework:** Flask
+* **Database:** SQLite (Local) / PostgreSQL Ready (Production)
+* **ORM:** SQLAlchemy
+* **Server:** Gunicorn (WSGI)
+* **Frontend:** HTML5, CSS3, JavaScript (Vanilla)
+
+---
+
+## 📂 프로젝트 구조
+
+```text
+caravan-final-project/
+├── run.py                  # 서버 실행 진입점 (Entry Point)
+├── requirements.txt        # 프로젝트 의존성 목록
+├── .env                    # API 키 및 환경 변수 설정 (Git 제외)
+├── instance/               # SQLite DB 저장소 (자동 생성)
+└── caravan_share/          # 메인 애플리케이션 패키지
+    ├── src/
+    │   ├── main.py         # Flask 앱 설정 및 라우팅 로직
+    │   ├── models/         # DB 모델 정의 (User, Caravan 등)
+    │   ├── repositories/   # DB 데이터 접근 계층
+    │   └── web/
+    │       ├── static/     # CSS, JS, 이미지 파일 (Uploads 포함)
+    │       └── templates/  # HTML 템플릿 파일
 
 ## 사용법
 

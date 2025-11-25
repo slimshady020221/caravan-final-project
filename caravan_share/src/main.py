@@ -11,7 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from werkzeug.utils import secure_filename 
 from dotenv import load_dotenv 
 
-# [DB 모델 및 리포지토리]
+# [DB 모델 및 리포지토리 절대 경로 임포트]
 from caravan_share.src.models.db_models import db, UserModel, CaravanModel, ReservationModel, InquiryModel
 from caravan_share.src.repositories.sql_repository import SQLRepository
 
@@ -19,40 +19,41 @@ current_dir = os.path.dirname(os.path.abspath(__file__))
 sys.path.append(current_dir)
 
 # ---------------------------------------------------------
-# [환경 변수 로드 수정] .env 파일을 정확히 찾도록 수정
+# [환경 변수 로드] 프로젝트 루트의 .env 파일을 찾아서 로드
 # ---------------------------------------------------------
-# 1. 우선 현재 실행 위치(run.py가 있는 곳)에서 찾습니다.
-project_root = os.getcwd()
-env_path = os.path.join(project_root, '.env')
+def load_env_file():
+    # 1. 현재 작업 경로(run.py 위치)에서 찾기
+    path1 = os.path.join(os.getcwd(), '.env')
+    if os.path.exists(path1):
+        print(f"✅ .env 로드 성공 (현재 경로): {path1}")
+        load_dotenv(path1)
+        return
+    
+    # 2. main.py 기준 상위 폴더 탐색 (3단계 위)
+    path2 = os.path.abspath(os.path.join(current_dir, '..', '..', '..', '.env'))
+    if os.path.exists(path2):
+        print(f"✅ .env 로드 성공 (상위 경로): {path2}")
+        load_dotenv(path2)
+        return
+    
+    print("❌ .env 파일을 찾을 수 없습니다. API 키가 로드되지 않을 수 있습니다.")
 
-# 2. 만약 없으면, main.py 기준으로 2단계 위(src -> caravan_share -> project)를 찾습니다.
-if not os.path.exists(env_path):
-    # main.py가 src 폴더 안에 있다고 가정
-    project_root = os.path.abspath(os.path.join(current_dir, '..', '..'))
-    env_path = os.path.join(project_root, '.env')
-
-# 로드 시도 및 결과 출력
-if os.path.exists(env_path):
-    print(f"✅ .env 파일을 찾았습니다: {env_path}")
-    load_dotenv(env_path)
-else:
-    print(f"❌ .env 파일을 찾을 수 없습니다! 경로: {env_path}")
+load_env_file()
 
 # ---------------------------------------------------------
-# [Client Keys] 보안을 위해 실제 키는 제거되었습니다.
-# 실행 시 본인의 API 키를 입력하거나 .env 파일을 사용하세요.
+# [Client Keys] 환경 변수에서 로드
 # ---------------------------------------------------------
-GOOGLE_CLIENT_ID = ''
-GOOGLE_CLIENT_SECRET = ''
-KAKAO_CLIENT_ID = ''
-NAVER_CLIENT_ID = ''
-NAVER_CLIENT_SECRET = ''
+GOOGLE_CLIENT_ID = os.environ.get('GOOGLE_CLIENT_ID')
+GOOGLE_CLIENT_SECRET = os.environ.get('GOOGLE_CLIENT_SECRET')
+KAKAO_CLIENT_ID = os.environ.get('KAKAO_CLIENT_ID')
+NAVER_CLIENT_ID = os.environ.get('NAVER_CLIENT_ID')
+NAVER_CLIENT_SECRET = os.environ.get('NAVER_CLIENT_SECRET')
 # ---------------------------------------------------------
 
 app = Flask(__name__, template_folder='web/templates', static_folder='web/static')
 app.secret_key = 'secret_key_for_caravan_share'
 
-# [DB 설정] - 로컬 SQLite 사용 (임시 폴더 사용으로 권한 문제 해결)
+# [DB 설정] 윈도우 권한 문제 해결을 위해 임시 폴더 사용
 db_path = os.path.join(tempfile.gettempdir(), 'caravan_site.db')
 app.config['SQLALCHEMY_DATABASE_URI'] = f'sqlite:///{db_path}'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
@@ -92,6 +93,7 @@ def initialize_database():
             admin_user = UserModel(name="관리자", email="test@test.com", password=hashed_password, balance=Decimal(1000000), is_host=True)
             repo.save_user(admin_user)
 
+            # 초기 데이터 (이미지 파일명 지정)
             c1 = CaravanModel(host_id=1, name="고요한 숲속의 쉼터", location="강원도 양양", price_per_day=Decimal("120000"), max_people=4, image_filename="caravan-1.jpg")
             c2 = CaravanModel(host_id=1, name="바다가 보이는 오션뷰", location="제주도 서귀포", price_per_day=Decimal("150000"), max_people=2, image_filename="caravan-2.jpg")
             c3 = CaravanModel(host_id=1, name="별이 쏟아지는 캠핑카", location="경기도 가평", price_per_day=Decimal("180000"), max_people=6, image_filename="caravan-3.jpg")
@@ -109,7 +111,8 @@ def get_current_user():
         return repo.find_user_by_id(user_id)
     return None
 
-def create_reservation_logic(user_id: int, caravan_id: int, start_date: date, end_date: date) -> ReservationModel:
+# [예약 로직] 쿠폰 적용을 위한 price_override 파라미터 추가
+def create_reservation_logic(user_id: int, caravan_id: int, start_date: date, end_date: date, price_override=None) -> ReservationModel:
     user = repo.find_user_by_id(user_id)
     caravan = repo.find_caravan_by_id(caravan_id)
 
@@ -124,6 +127,10 @@ def create_reservation_logic(user_id: int, caravan_id: int, start_date: date, en
 
     days = (end_date - start_date).days
     total_price = caravan.price_per_day * Decimal(days)
+
+    # 쿠폰 적용 시 가격 덮어쓰기
+    if price_override is not None:
+        total_price = price_override
 
     if user.balance < total_price:
         raise ValueError(f"잔액 부족! 잔액: {user.balance}, 필요: {total_price}")
@@ -155,11 +162,58 @@ def index():
         max_people = 0
 
     if location or max_people > 0:
+        # 검색 조건 적용
         caravans = repo.search_caravans(location, max_people)
     else:
+        # 전체 목록
         caravans = repo.find_all_caravans()
 
     return render_template('index.html', caravans=caravans, user=get_current_user(), request=request)
+
+# [추가됨] AI 여행 가이드 페이지
+@app.route('/ai-guide')
+def ai_guide():
+    return render_template('ai_guide.html', user=get_current_user())
+
+# [추가됨] 결제 페이지 (중간 단계)
+@app.route('/payment/<int:caravan_id>', methods=['POST'])
+def payment_page(caravan_id):
+    user = get_current_user()
+    if not user: return redirect(url_for('login'))
+    try:
+        s_date = datetime.strptime(request.form['start_date'], '%Y-%m-%d').date()
+        e_date = datetime.strptime(request.form['end_date'], '%Y-%m-%d').date()
+        caravan = repo.find_caravan_by_id(caravan_id)
+        days = (e_date - s_date).days
+        total_price = caravan.price_per_day * Decimal(days)
+        return render_template('payment.html', user=user, caravan_id=caravan_id, total_price=total_price, start_date=s_date, end_date=e_date)
+    except Exception as e:
+        flash(f"날짜 오류: {e}", 'error')
+        return redirect(url_for('caravan_detail', caravan_id=caravan_id))
+
+# [추가됨] 결제 처리 및 예약 확정 (쿠폰 적용)
+@app.route('/process_payment/<int:caravan_id>', methods=['POST'])
+def process_payment(caravan_id):
+    user = get_current_user()
+    try:
+        # 문자열로 넘어온 날짜 파싱
+        s_str = str(request.form['start_date'])
+        e_str = str(request.form['end_date'])
+        s_date = datetime.strptime(s_str.split(' ')[0], '%Y-%m-%d').date()
+        e_date = datetime.strptime(e_str.split(' ')[0], '%Y-%m-%d').date()
+
+        coupon = request.form.get('coupon')
+        final_price = None
+        if coupon == 'VIBE2025':
+            final_price = Decimal(0) # 쿠폰 적용 시 0원
+
+        create_reservation_logic(user.id, caravan_id, s_date, e_date, price_override=final_price)
+        flash('예약이 성공적으로 완료되었습니다!', 'success')
+        return redirect(url_for('my_bookings'))
+    except Exception as e:
+        flash(f'예약 실패: {e}', 'error')
+        return redirect(url_for('caravan_detail', caravan_id=caravan_id))
+
 
 @app.route('/signup', methods=['GET', 'POST'])
 def signup():
@@ -198,6 +252,7 @@ def login():
 @app.route('/logout')
 def logout():
     session.pop('user_id', None)
+    flash('로그아웃 되었습니다.', 'info')
     return redirect(url_for('index'))
 
 # --- [Social Login Routes] ---
@@ -293,26 +348,20 @@ def caravan_detail(caravan_id):
     if not caravan: return "Not Found", 404
     return render_template('detail.html', caravan=caravan, user=get_current_user())
 
+# 기존 book_caravan (바로 예약)은 유지하되, payment_page에서 호출할 수도 있음
 @app.route('/book/<int:caravan_id>', methods=['POST'])
 def book_caravan(caravan_id):
+    # 바로 예약하는 레거시 라우트 (필요 시 사용)
     user = get_current_user()
-    if not user: 
-        flash('로그인 후 예약이 가능합니다.', 'error')
-        return redirect(url_for('login'))
-        
+    if not user: return redirect(url_for('login'))
     try:
         s_date = datetime.strptime(request.form['start_date'], '%Y-%m-%d').date()
         e_date = datetime.strptime(request.form['end_date'], '%Y-%m-%d').date()
-        
         create_reservation_logic(user.id, caravan_id, s_date, e_date)
-        
-        flash('예약이 성공적으로 완료되었습니다!', 'success')
+        flash('예약 성공', 'success')
         return redirect(url_for('my_bookings'))
-    except ValueError as e:
-        flash(f'예약 실패: {e}', 'error')
-        return redirect(url_for('caravan_detail', caravan_id=caravan_id))
     except Exception as e:
-        flash(f'예약 에러가 발생했습니다: {e}', 'error')
+        flash(f'예약 실패: {e}', 'error')
         return redirect(url_for('caravan_detail', caravan_id=caravan_id))
 
 @app.route('/my_bookings')
@@ -497,6 +546,7 @@ def new_inquiry():
         flash('문의가 성공적으로 접수되었습니다.', 'success')
         return redirect(url_for('inquiry_list'))
 
+    # [FIX: 들여쓰기 오류 수정]
     return render_template('inquiry_form.html', user=user)
 
 @app.route('/inquiry/list')
